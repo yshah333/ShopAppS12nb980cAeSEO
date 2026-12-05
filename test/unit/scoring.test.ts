@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { aggregateStore, aggregateTemplate, scorePage } from "../../app/crawler/scoring";
-import type { CheckResult } from "../../app/crawler/rules/page-rules";
 import { RULES } from "../../app/crawler/rules/registry";
 
 describe("page scoring v1", () => {

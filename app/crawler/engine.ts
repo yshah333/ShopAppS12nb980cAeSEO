@@ -429,7 +429,7 @@ async function processUrl(ctx: RunCtx, u: CrawlUrl): Promise<void> {
   }
 
   await ctx.limiter.wait();
-  let res = await safeFetch(u.url, { userAgent: ctx.deps.userAgent, allowPrivateHosts: ctx.deps.allowPrivateHosts, maxBytes: 5 * 1024 * 1024, timeoutMs: 20_000 });
+  const res = await safeFetch(u.url, { userAgent: ctx.deps.userAgent, allowPrivateHosts: ctx.deps.allowPrivateHosts, maxBytes: 5 * 1024 * 1024, timeoutMs: 20_000 });
   // Politeness: honor 429/503 Retry-After once per URL attempt.
   if ((res.status === 429 || res.status === 503) && (u.attempts ?? 1) < 3) {
     const wait = retryAfterMs(res.headers["retry-after"]) ?? 5_000 * (u.attempts ?? 1);

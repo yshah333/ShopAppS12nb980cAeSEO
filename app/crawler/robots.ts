@@ -33,7 +33,7 @@ export function parseRobots(text: string): ParsedRobots {
   let current: RobotsGroup | null = null;
   let lastWasAgent = false;
 
-  const lines = text.replace(/^﻿/, "").split(/\r\n|\r|\n/);
+  const lines = text.replace(/^\uFEFF/, "").split(/\r\n|\r|\n/);
   lines.forEach((raw, idx) => {
     const lineNo = idx + 1;
     const line = raw.replace(/#.*$/, "").trim();
