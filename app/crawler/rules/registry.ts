@@ -3,7 +3,7 @@
  * group it feeds, and merchant-facing explanation + remediation (C07, C08).
  * Changing a rule's logic = bump its version (and RULES_VERSION).
  */
-export const RULES_VERSION = "rules-2026.12.0";
+export const RULES_VERSION = "rules-2026.12.2";
 
 export type Severity = "critical" | "warning" | "notice";
 export type Category =
@@ -167,9 +167,9 @@ export const RULES: RuleDef[] = [
   r({ id: "GEO-ANSWER-SERVER-CONTENT", title: "Main content depends on JavaScript", category: "geo", severity: "warning", group: "geo", geoDimension: "answer", scope: "page",
       why: "Many AI crawlers do not execute JavaScript; content that only appears after rendering may be invisible to them.",
       fix: "Render key product/collection content in Liquid (server-side) rather than client-side apps." }),
-  r({ id: "GEO-ANSWER-POLICIES", title: "Shipping/returns policies not linked", category: "geo", severity: "notice", group: "geo", geoDimension: "answer", scope: "page",
+  r({ id: "GEO-ANSWER-POLICIES", version: 2, title: "Shipping/returns information not linked", category: "geo", severity: "notice", group: "geo", geoDimension: "answer", scope: "page",
       why: "Shoppers and AI assistants look for shipping and return terms; linking Shopify's policy pages makes them discoverable.",
-      fix: "Link the shipping and refund policies (Settings › Policies) from the footer menu." }),
+      fix: "Link your shipping/delivery and returns/refund pages (Shopify policies or your own pages) from the footer menu." }),
   r({ id: "GEO-ANSWER-DESCRIPTION", title: "Product description missing from structured data", category: "geo", severity: "notice", group: "geo", geoDimension: "answer", scope: "page",
       why: "A factual description gives answer engines quotable product information.", fix: "Write a product description in Shopify; the theme exposes it in Product JSON-LD." }),
   r({ id: "GEO-EVIDENCE-PRICE", title: "Structured price conflicts with page metadata", category: "geo", severity: "warning", group: "geo", geoDimension: "evidence", scope: "page",

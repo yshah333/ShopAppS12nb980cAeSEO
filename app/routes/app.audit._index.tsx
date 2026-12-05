@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import type { LoaderFunctionArgs } from "react-router";
 import { Link, useLoaderData, useRevalidator } from "react-router";
 import { siteContext } from "../lib/route-helpers.server";
-import { activeRun, issueCounts, issueGroups, runProgress } from "../services/reports.server";
+import { activeRun, freshnessCutoff, issueCounts, issueGroups, runProgress, type IssueView } from "../services/reports.server";
 import { CATEGORY_LABEL } from "../crawler/rules/registry";
 import { Badge, Banner, Card, EmptyState, Page, ProgressBar, SeverityBadge, Tabs, useHref } from "../ui/components";
 import { DataTable, DateTime, DownloadCsvButton, FilterBar, SearchFilter, SelectFilter } from "../ui/data";
@@ -10,15 +10,16 @@ import { StartAuditForm } from "../ui/start-audit";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { ctx, site, url } = await siteContext(request);
-  const state = (url.searchParams.get("state") ?? "OPEN").toUpperCase() as "OPEN" | "RESOLVED" | "IGNORED";
+  const state = (url.searchParams.get("state") ?? "OPEN").toUpperCase() as IssueView;
   const filters = {
-    state: ["OPEN", "RESOLVED", "IGNORED"].includes(state) ? state : ("OPEN" as const),
+    state: (["OPEN", "NOT_CHECKED", "RESOLVED", "IGNORED"].includes(state) ? state : "OPEN") as IssueView,
     severity: url.searchParams.get("severity") || undefined,
     category: url.searchParams.get("category") || undefined,
     q: url.searchParams.get("q") || undefined,
   };
   if (!site) return { site: null, tz: ctx.shop.timezone, primary: ctx.shop.primaryDomainUrl, filters } as const;
-  const [active, groups, counts] = await Promise.all([activeRun(ctx.shop.id, site.id), issueGroups(ctx.shop.id, site.id, filters), issueCounts(ctx.shop.id, site.id)]);
+  const since = await freshnessCutoff(ctx.shop.id, site.id);
+  const [active, groups, counts] = await Promise.all([activeRun(ctx.shop.id, site.id), issueGroups(ctx.shop.id, site.id, { ...filters, since }), issueCounts(ctx.shop.id, site.id, since)]);
   const groupsFiltered = filters.q ? groups.filter((g) => g.rule.title.toLowerCase().includes(filters.q!.toLowerCase()) || g.ruleId.toLowerCase().includes(filters.q!.toLowerCase())) : groups;
   return {
     site: { id: site.id, origin: site.origin },
@@ -76,10 +77,12 @@ export default function AuditPage() {
       <Tabs
         tabs={[
           { to: href(null, { state: null, page: null }), label: `Open (${d.counts.total})`, current: state === "OPEN" },
+          { to: href(null, { state: "not_checked", page: null }), label: `Not re-checked (${d.counts.notChecked})`, current: state === "NOT_CHECKED" },
           { to: href(null, { state: "ignored", page: null }), label: "Ignored", current: state === "IGNORED" },
           { to: href(null, { state: "resolved", page: null }), label: "Resolved", current: state === "RESOLVED" },
         ]}
       />
+      {state === "NOT_CHECKED" ? <div className="section"><Banner tone="info" title="Not re-checked by the latest audit">These issues were open before, but the latest audit did not evaluate them again (for example the URL is no longer crawled). They are not counted as current findings and are not marked resolved without evidence.</Banner></div> : null}
       <Card flush>
         <FilterBar hidden={{ site: d.site.id, state: state === "OPEN" ? null : state.toLowerCase() }}>
           <SearchFilter value={d.filters.q} placeholder="Search issue types" />
@@ -90,7 +93,7 @@ export default function AuditPage() {
           rows={d.groups}
           rowKey={(r) => r.ruleId}
           caption="Issue types"
-          empty={<EmptyState title={state === "OPEN" ? "No open issues match" : `No ${state.toLowerCase()} issues`}>{state === "OPEN" ? "Adjust the filters, or run a new audit." : "Issues move here when a re-scan verifies a fix, or when you ignore them."}</EmptyState>}
+          empty={<EmptyState title={state === "OPEN" ? "No open issues match" : `No ${state.toLowerCase().replace("_", " ")} issues`}>{state === "OPEN" ? "Adjust the filters, or run a new audit." : "Issues move here when a re-scan verifies a fix, or when you ignore them."}</EmptyState>}
           columns={[
             { key: "sev", header: "Severity", width: 110, cell: (r) => <SeverityBadge severity={r.severity} /> },
             { key: "t", header: "Issue type", cell: (r) => <div className="url-cell"><Link className="url-cell__path" to={href(`/app/audit/rules/${r.ruleId}`, { state: state === "OPEN" ? null : state.toLowerCase() })}>{r.title}</Link><span className="url-cell__title">{r.why}</span></div> },

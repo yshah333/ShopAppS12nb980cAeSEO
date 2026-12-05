@@ -16,6 +16,8 @@ const schema = z.object({
   DEV_STANDALONE: bool,
   // Development/test-only: allow the crawler to reach loopback/private hosts (fixture store).
   CRAWLER_ALLOW_PRIVATE_HOSTS: bool,
+  // Development-only: route crawler traffic through the HTTPS_PROXY of a restricted sandbox.
+  CRAWLER_USE_HTTPS_PROXY: bool,
   // Production gate: allow audits of public URLs not verified against the installed shop's domains.
   ALLOW_UNVERIFIED_ORIGINS: bool,
   RENDER_ENABLED: bool,
@@ -52,6 +54,9 @@ export function getEnv(): Env {
       "CRAWLER_ALLOW_PRIVATE_HOSTS=true is refused when NODE_ENV=production (SSRF protection).",
     );
   }
+  if (isProd && env.CRAWLER_USE_HTTPS_PROXY) {
+    throw new Error("CRAWLER_USE_HTTPS_PROXY=true is refused when NODE_ENV=production (weakens connect-time SSRF checks).");
+  }
   if (isProd && !env.ENCRYPTION_KEY) {
     throw new Error("ENCRYPTION_KEY is required in production.");
   }
@@ -60,3 +65,7 @@ export function getEnv(): Env {
 }
 
 export const isDevStandalone = () => getEnv().DEV_STANDALONE;
+
+export function crawlerProxyUrl(): string | undefined {
+  return getEnv().CRAWLER_USE_HTTPS_PROXY ? process.env.HTTPS_PROXY || process.env.https_proxy || undefined : undefined;
+}

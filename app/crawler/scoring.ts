@@ -19,7 +19,7 @@ import type { CheckResult } from "./rules/page-rules";
 import { RULE_BY_ID, type GeoDimension, type ScoreGroup, type Severity } from "./rules/registry";
 import type { TemplateGroup } from "./url";
 
-export const SCORING_VERSION = "scoring-v1";
+export const SCORING_VERSION = "scoring-v1.1";
 
 export const SEVERITY_WEIGHT: Record<Severity, number> = { critical: 10, warning: 5, notice: 2 };
 export const GEO_DIMENSION_WEIGHT: Record<GeoDimension, number> = { access: 25, indexability: 20, entity: 25, answer: 20, evidence: 10 };

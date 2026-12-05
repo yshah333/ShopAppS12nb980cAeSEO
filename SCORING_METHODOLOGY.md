@@ -1,9 +1,11 @@
-# Scoring methodology — scoring-v1
+# Scoring methodology — scoring-v1.1
+
+*v1.1 (2026-12-05): canonicalized duplicates (e.g. `/collections/x/products/y` → `/products/y`) are represented by their canonical page and not scored; tag-filter pages count as "other". Deltas are shown only between audits with the same scoring version.*
 
 Proprietary diagnostic scores. **Not** Google or AI-platform ranking scores. Code: `app/crawler/scoring.ts`. Rules: `app/crawler/rules/registry.ts` (`rules-2026.12.0`).
 
 ## Which URLs are scored
-Only HTML pages that returned **2xx without a redirect**. Redirects, 4xx/5xx, fetch failures and robots-blocked URLs are recorded with issues but **never scored as 0**. Unaudited pages are shown as "not measured".
+Only HTML pages that returned **2xx without a redirect** and are not canonicalized to another URL. Redirects, 4xx/5xx, fetch failures and robots-blocked URLs are recorded with issues but **never scored as 0**. Unaudited pages are shown as "not measured".
 
 ## Check results
 Each rule evaluated on a page returns `pass` (1), `fail` (0), `partial` (fraction 0–1, e.g. share of images with alt) or `na` (not applicable → excluded from the denominator).

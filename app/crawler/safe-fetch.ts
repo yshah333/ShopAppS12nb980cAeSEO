@@ -11,7 +11,7 @@
  */
 import dns from "node:dns";
 import net from "node:net";
-import { Agent, fetch as undiciFetch, type Dispatcher } from "undici";
+import { Agent, ProxyAgent, fetch as undiciFetch, type Dispatcher } from "undici";
 
 export interface SafeFetchOptions {
   userAgent: string;
@@ -21,6 +21,13 @@ export interface SafeFetchOptions {
   allowPrivateHosts?: boolean;
   method?: "GET" | "HEAD";
   accept?: string;
+  /**
+   * Development-only egress proxy (e.g. a sandbox that only allows HTTPS via a
+   * proxy). With a proxy the target is resolved by the proxy, so the address
+   * check runs as a DNS pre-check instead of at connect time. Refused in
+   * production by env validation.
+   */
+  proxyUrl?: string;
   /** Called before each hop; return a reason string to refuse it. */
   hopPolicy?: (url: URL) => string | null;
 }
@@ -111,9 +118,13 @@ export function guardedLookup(allowPrivate: boolean) {
 }
 
 const agents = new Map<string, Dispatcher>();
-function agentFor(allowPrivate: boolean, timeoutMs: number): Dispatcher {
-  const key = `${allowPrivate}:${timeoutMs}`;
+function agentFor(allowPrivate: boolean, timeoutMs: number, proxyUrl?: string): Dispatcher {
+  const key = `${allowPrivate}:${timeoutMs}:${proxyUrl ?? ""}`;
   let a = agents.get(key);
+  if (!a && proxyUrl) {
+    a = new ProxyAgent({ uri: proxyUrl, headersTimeout: timeoutMs, bodyTimeout: timeoutMs, connections: 16 });
+    agents.set(key, a);
+  }
   if (!a) {
     a = new Agent({
       connect: { lookup: guardedLookup(allowPrivate) as never, timeout: Math.min(timeoutMs, 10_000) },
@@ -149,6 +160,22 @@ export function checkUrlPolicy(u: URL, allowPrivate: boolean): { code: FetchErro
   return null;
 }
 
+function isLocalHost(hostname: string): boolean {
+  const h = hostname.replace(/^\[|\]$/g, "");
+  return h === "localhost" || h.endsWith(".localhost") || (net.isIP(h) > 0 && isBlockedAddress(h));
+}
+
+async function dnsPreCheck(host: string): Promise<string | null> {
+  if (net.isIP(host)) return null; // literals already checked by checkUrlPolicy
+  try {
+    const addrs = await dns.promises.lookup(host, { all: true, verbatim: true });
+    const bad = addrs.find((a) => isBlockedAddress(a.address));
+    return bad ? `${host} resolves to non-public address ${bad.address}` : null;
+  } catch {
+    return null; // the proxy will resolve (and refuse) unknown hosts
+  }
+}
+
 export async function safeFetch(rawUrl: string, opts: SafeFetchOptions): Promise<SafeFetchResult> {
   const timeoutMs = opts.timeoutMs ?? 15_000;
   const maxBytes = opts.maxBytes ?? 5 * 1024 * 1024;
@@ -178,6 +205,10 @@ export async function safeFetch(rawUrl: string, opts: SafeFetchOptions): Promise
     if (policy) return fail(policy.code, policy.message);
     const custom = opts.hopPolicy?.(u);
     if (custom) return fail("blocked_policy", custom);
+    if (opts.proxyUrl && !allowPrivate) {
+      const bad = await dnsPreCheck(u.hostname.replace(/^\[|\]$/g, ""));
+      if (bad) return fail("blocked_address", bad);
+    }
     if (seen.has(u.toString())) {
       return fail("redirect_loop", `Redirect loop at ${u.toString()}`);
     }
@@ -189,7 +220,8 @@ export async function safeFetch(rawUrl: string, opts: SafeFetchOptions): Promise
       res = await undiciFetch(u, {
         method: opts.method ?? "GET",
         redirect: "manual",
-        dispatcher: agentFor(allowPrivate, timeoutMs),
+        // Local/private hosts (only reachable when allowed, i.e. tests) bypass the proxy.
+        dispatcher: agentFor(allowPrivate, timeoutMs, isLocalHost(u.hostname) ? undefined : opts.proxyUrl),
         signal: AbortSignal.timeout(timeoutMs),
         headers: {
           "user-agent": opts.userAgent,

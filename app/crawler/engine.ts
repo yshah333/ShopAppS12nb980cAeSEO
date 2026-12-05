@@ -35,12 +35,13 @@ import { evaluateSite, type SitePage, type TargetVerdict } from "./rules/site-ru
 import { safeFetch, type SafeFetchResult } from "./safe-fetch";
 import { aggregateStore, aggregateTemplate, scorePage, SCORING_VERSION, type AggregateScore, type ScoredPage } from "./scoring";
 import { parseSitemap } from "./sitemap";
-import { classifyShopifyPath, isExcludedPath, normalizeUrl, originOf, templateGroup, type PageType, type TemplateGroup } from "./url";
+import { classifyShopifyPath, isExcludedPath, normalizeUrl, originOf, priorityAdjustment, templateGroup, type PageType, type TemplateGroup } from "./url";
 
 export interface EngineDeps {
   db: Db;
   userAgent: string;
   allowPrivateHosts: boolean;
+  proxyUrl?: string; // development-only egress proxy
   renderer?: Renderer | null;
   log?: (msg: string, data?: Record<string, unknown>) => void;
 }
@@ -167,7 +168,7 @@ async function fetchText(ctx: RunCtx, url: string, maxBytes = 5 * 1024 * 1024): 
   await ctx.limiter.wait();
   return safeFetch(url, {
     userAgent: ctx.deps.userAgent,
-    allowPrivateHosts: ctx.deps.allowPrivateHosts,
+    allowPrivateHosts: ctx.deps.allowPrivateHosts, proxyUrl: ctx.deps.proxyUrl,
     maxBytes,
     timeoutMs: 20_000,
     accept: "text/plain,application/xml,text/xml,text/markdown,*/*;q=0.5",
@@ -429,7 +430,7 @@ async function processUrl(ctx: RunCtx, u: CrawlUrl): Promise<void> {
   }
 
   await ctx.limiter.wait();
-  const res = await safeFetch(u.url, { userAgent: ctx.deps.userAgent, allowPrivateHosts: ctx.deps.allowPrivateHosts, maxBytes: 5 * 1024 * 1024, timeoutMs: 20_000 });
+  const res = await safeFetch(u.url, { userAgent: ctx.deps.userAgent, allowPrivateHosts: ctx.deps.allowPrivateHosts, proxyUrl: ctx.deps.proxyUrl, maxBytes: 5 * 1024 * 1024, timeoutMs: 20_000 });
   // Politeness: honor 429/503 Retry-After once per URL attempt.
   if ((res.status === 429 || res.status === 503) && (u.attempts ?? 1) < 3) {
     const wait = retryAfterMs(res.headers["retry-after"]) ?? 5_000 * (u.attempts ?? 1);
@@ -554,7 +555,7 @@ async function enqueue(ctx: RunCtx, items: { url: string; depth: number; source:
     const excluded = isExcludedPath(u.pathname, u.search) ?? matchesExclude(it.url, config.excludePatterns);
     return {
       shopId: run.shopId, runId: run.id, url: it.url, normalizedUrl: it.url, pageType, locale, depth: it.depth,
-      priority: Math.max(0, 45 - it.depth * 10), source: it.source, inSitemap: false,
+      priority: Math.max(0, 45 - it.depth * 10 + priorityAdjustment(u.pathname, pageType)), source: it.source, inSitemap: false,
       state: (excluded ? "SKIPPED" : "QUEUED") as "SKIPPED" | "QUEUED", skipReason: excluded,
     };
   });
@@ -635,9 +636,9 @@ async function verifyLinks(ctx: RunCtx): Promise<Map<string, TargetVerdict>> {
       }
     }
     await ctx.limiter.wait();
-    let r = await safeFetch(url, { userAgent: ctx.deps.userAgent, allowPrivateHosts: ctx.deps.allowPrivateHosts, method: "HEAD", timeoutMs: internal ? 15_000 : 8_000, maxRedirects: 5 });
+    let r = await safeFetch(url, { userAgent: ctx.deps.userAgent, allowPrivateHosts: ctx.deps.allowPrivateHosts, proxyUrl: ctx.deps.proxyUrl, method: "HEAD", timeoutMs: internal ? 15_000 : 8_000, maxRedirects: 5 });
     if (r.status === 405 || r.status === 501 || (r.status === 403 && !internal)) {
-      r = await safeFetch(url, { userAgent: ctx.deps.userAgent, allowPrivateHosts: ctx.deps.allowPrivateHosts, method: "GET", maxBytes: 64 * 1024, timeoutMs: internal ? 15_000 : 8_000 });
+      r = await safeFetch(url, { userAgent: ctx.deps.userAgent, allowPrivateHosts: ctx.deps.allowPrivateHosts, proxyUrl: ctx.deps.proxyUrl, method: "GET", maxBytes: 64 * 1024, timeoutMs: internal ? 15_000 : 8_000 });
     }
     verdicts.set(url, outcomeOf(r));
   };
@@ -688,8 +689,10 @@ async function finalize(ctx: RunCtx, targets: Map<string, TargetVerdict>) {
     .innerJoin(crawlUrls, eq(crawlUrls.id, pageSnapshots.urlId))
     .where(eq(pageSnapshots.runId, run.id));
 
-  const scorable = (s: (typeof snaps)[number]) =>
+  const htmlOk = (s: (typeof snaps)[number]) =>
     s.status !== null && s.status >= 200 && s.status < 300 && ((s.chain as unknown[] | null)?.length ?? 0) === 0 && /html/i.test(s.contentType ?? "") && !!s.extraction;
+  // Canonicalized duplicates are represented by their canonical page and not scored separately.
+  const scorable = (s: (typeof snaps)[number]) => htmlOk(s) && s.indexability !== "alternate_canonical";
 
   const pages: SitePage[] = snaps.map((s) => ({
     urlId: s.urlId,
@@ -699,6 +702,7 @@ async function finalize(ctx: RunCtx, targets: Map<string, TargetVerdict>) {
     status: s.status,
     chainLength: (s.chain as unknown[] | null)?.length ?? 0,
     indexability: s.indexability as Indexability,
+    htmlOk: htmlOk(s),
     scorable: scorable(s),
     title: s.title,
     description: s.description,

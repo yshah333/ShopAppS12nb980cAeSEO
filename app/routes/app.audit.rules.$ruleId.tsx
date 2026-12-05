@@ -1,7 +1,7 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
 import { intParam, siteContext } from "../lib/route-helpers.server";
-import { listIssues } from "../services/reports.server";
+import { freshnessCutoff, listIssues, type IssueView } from "../services/reports.server";
 import { CATEGORY_LABEL, RULE_BY_ID } from "../crawler/rules/registry";
 import { PAGE_TYPE_LABEL, type PageType } from "../crawler/url";
 import { Badge, Card, EmptyState, Page, SeverityBadge, Tabs, useHref } from "../ui/components";
@@ -13,11 +13,12 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
   const rule = RULE_BY_ID.get(params.ruleId ?? "");
   if (!rule) throw new Response("Unknown issue type", { status: 404 });
   const stateParam = (url.searchParams.get("state") ?? "open").toUpperCase();
-  const state = (["OPEN", "RESOLVED", "IGNORED"].includes(stateParam) ? stateParam : "OPEN") as "OPEN" | "RESOLVED" | "IGNORED";
+  const state = (["OPEN", "NOT_CHECKED", "RESOLVED", "IGNORED"].includes(stateParam) ? stateParam : "OPEN") as IssueView;
   const page = intParam(url, "page", 1);
   const q = url.searchParams.get("q") || undefined;
   const pageType = url.searchParams.get("type") || undefined;
-  const list = site ? await listIssues(ctx.shop.id, site.id, { ruleId: rule.id, state, q, pageType }, page) : { rows: [], total: 0, page, pageSize: 50 };
+  const since = site ? await freshnessCutoff(ctx.shop.id, site.id) : null;
+  const list = site ? await listIssues(ctx.shop.id, site.id, { ruleId: rule.id, state, q, pageType, since }, page) : { rows: [], total: 0, page, pageSize: 50 };
   return {
     tz: ctx.shop.timezone,
     siteId: site?.id ?? null,
@@ -47,6 +48,7 @@ export default function RulePage() {
       <Tabs
         tabs={[
           { to: href(null, { state: null, page: null }), label: "Open", current: d.state === "OPEN" },
+          { to: href(null, { state: "not_checked", page: null }), label: "Not re-checked", current: d.state === "NOT_CHECKED" },
           { to: href(null, { state: "ignored", page: null }), label: "Ignored", current: d.state === "IGNORED" },
           { to: href(null, { state: "resolved", page: null }), label: "Resolved", current: d.state === "RESOLVED" },
         ]}
@@ -54,7 +56,7 @@ export default function RulePage() {
       <Card flush>
         <FilterBar hidden={{ site: d.siteId, state: d.state === "OPEN" ? null : d.state.toLowerCase() }}>
           <SearchFilter value={d.q} placeholder="Filter by URL" />
-          <SelectFilter name="type" label="Page type" value={d.pageType} options={["home", "product", "collection", "collection_list", "page", "article", "blog", "policy", "other"].map((v) => ({ value: v, label: PAGE_TYPE_LABEL[v as PageType] }))} />
+          <SelectFilter name="type" label="Page type" value={d.pageType} options={["home", "product", "collection", "collection_list", "collection_tag", "page", "article", "blog", "policy", "other"].map((v) => ({ value: v, label: PAGE_TYPE_LABEL[v as PageType] }))} />
         </FilterBar>
         <DataTable
           rows={d.list.rows}

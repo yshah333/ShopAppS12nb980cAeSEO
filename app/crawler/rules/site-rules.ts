@@ -12,7 +12,8 @@ export interface SitePage {
   status: number | null;
   chainLength: number;
   indexability: Indexability;
-  scorable: boolean; // HTML 2xx without redirect
+  htmlOk: boolean; // HTML 2xx without redirect
+  scorable: boolean; // htmlOk and not a canonicalized duplicate
   title: string | null;
   description: string | null;
   canonical: string | null;
@@ -89,7 +90,7 @@ function duplicates(
 
 export function evaluateSite(ctx: SiteContext): Map<string, CheckResult[]> {
   const out = new Map<string, CheckResult[]>();
-  const indexable = ctx.pages.filter((p) => p.scorable && (p.indexability === "eligible" || p.indexability === "alternate_canonical"));
+  const indexable = ctx.pages.filter((p) => p.scorable && p.indexability === "eligible");
   const byUrl = new Map(ctx.pages.map((p) => [p.url, p]));
 
   duplicates(indexable, (p) => (p.title ? p.title.trim().toLowerCase() : null), "ONP-TITLE-DUPLICATE", "Title", out);
@@ -103,6 +104,9 @@ export function evaluateSite(ctx: SiteContext): Map<string, CheckResult[]> {
   );
 
   // ---- Links ----
+  // Links to a canonicalized duplicate count as links to its canonical page.
+  const canonicalOf = new Map<string, string>();
+  for (const p of ctx.pages) if (p.htmlOk && p.canonical && p.canonical !== p.url) canonicalOf.set(p.url, p.canonical);
   const edgesBySource = new Map<string, SiteEdge[]>();
   const inbound = new Map<string, Set<string>>();
   for (const e of ctx.edges) {
@@ -110,9 +114,11 @@ export function evaluateSite(ctx: SiteContext): Map<string, CheckResult[]> {
     list.push(e);
     edgesBySource.set(e.sourceUrlId, list);
     if (e.internal) {
-      const s = inbound.get(e.targetUrl) ?? new Set<string>();
-      s.add(e.sourceUrlId);
-      inbound.set(e.targetUrl, s);
+      for (const target of new Set([e.targetUrl, canonicalOf.get(e.targetUrl) ?? e.targetUrl])) {
+        const s = inbound.get(target) ?? new Set<string>();
+        s.add(e.sourceUrlId);
+        inbound.set(target, s);
+      }
     }
   }
   for (const p of ctx.pages.filter((x) => x.scorable)) {
@@ -147,7 +153,7 @@ export function evaluateSite(ctx: SiteContext): Map<string, CheckResult[]> {
   }
 
   // ---- Canonical targets ----
-  for (const p of ctx.pages.filter((x) => x.scorable && x.canonical && x.canonical !== x.url)) {
+  for (const p of ctx.pages.filter((x) => x.htmlOk && x.canonical && x.canonical !== x.url)) {
     const target = byUrl.get(p.canonical!);
     let verdict: TargetVerdict | undefined;
     if (target) {

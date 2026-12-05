@@ -27,6 +27,7 @@ export async function createRenderer(opts: {
   allowPrivateHosts: boolean;
   userAgent: string;
   timeoutMs?: number;
+  proxyServer?: string; // development-only egress proxy
 }): Promise<Renderer | null> {
   let browser: Browser;
   try {
@@ -35,6 +36,7 @@ export async function createRenderer(opts: {
       headless: true,
       executablePath: opts.executablePath || undefined,
       args: ["--no-sandbox", "--disable-dev-shm-usage"],
+      ...(opts.proxyServer ? { proxy: { server: opts.proxyServer } } : {}),
     });
   } catch (err) {
     console.warn("[renderer] unavailable:", (err as Error).message.split("\n")[0]);

@@ -20,7 +20,7 @@ See *Partial* rows in `REQUIREMENTS_TRACEABILITY.md` (e.g. catalog seeding, incr
 
 ## Not verified yet (needs your accounts)
 - Embedded install on a real development store (needs Partner app + `npm run config:link`).
-- A live audit of WeFlowers (this build environment cannot reach external sites; run it locally — README §2).
+- ~~Live audit of WeFlowers~~ — done 2026-12-05 (see `docs/audits/weflowers-2026-12-05.md`); led to seven crawler fixes.
 
 ## Pending (next milestones)
 - **M2 Core SEO completion:** catalog sync (bulk ops + webhooks), scheduled/incremental crawls, theme app extension skeleton, schema generation preview, conflict manager, x-default + loops, near-duplicates, retention jobs, cross-tenant tests.
@@ -34,5 +34,5 @@ None open. See `KNOWN_LIMITATIONS.md` for limitations.
 
 ## Next implementation tasks
 1. Link the Partner app and verify install, auth and capability probe on a development store.
-2. Run the WeFlowers audit locally; review findings and tune noisy rules.
+2. Review the WeFlowers findings with the merchant; decide on tag-page indexing and the store-score aggregation question.
 3. Start M2 with catalog sync (bulk operation + product/collection webhooks).

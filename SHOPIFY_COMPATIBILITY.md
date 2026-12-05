@@ -16,7 +16,7 @@ The crawler reads public HTML, so it is theme-agnostic: it does not rely on them
 | Local fixture store (Dawn-like markup) | n/a | Dawn 15.2 (simulated) | n/a | Crawler, rules, scoring, GEO | ✅ Tested (16 acceptance tests) | Test data only |
 | Standalone dev mode (Chromium) | n/a | — | — | UI at 1920/1440/1280/1024/768/390 px | ✅ Tested (12 e2e) | |
 | Development store, embedded | 2026-10 | Dawn / Horizon | Dev | Install, auth, probe, webhooks | ⏳ Not yet tested | Needs Partner app link |
-| Live store (WeFlowers) | — | unknown | — | Read-only audit | ⏳ Not yet tested | Run locally |
+| Live store (www.weflowers.com) | n/a (public crawl) | District 3.10.2 | — | Read-only audit, 409 URLs | ✅ Tested 2026-12-05 | Cloudflare in front; Shopify agentic discovery files present |
 | Vintage theme, Markets, multilingual, Plus, headless | — | — | — | — | ⏳ Not tested | Do not claim support until tested |
 
 Untested environments are **not** claimed as supported.

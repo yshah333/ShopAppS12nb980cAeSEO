@@ -3,7 +3,7 @@
  * filters by it (tenant isolation, N01). Nothing here is fabricated: values
  * that were not measured are returned as null and rendered as "not measured".
  */
-import { and, asc, count, desc, eq, ilike, inArray, isNotNull, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, inArray, isNotNull, lt, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../db.server";
 import {
   auditLogs,
@@ -109,16 +109,34 @@ export async function scoreHistory(shopId: string, siteId: string, limit = 20) {
   return rows.reverse();
 }
 
+export type IssueView = "OPEN" | "NOT_CHECKED" | "RESOLVED" | "IGNORED";
+
 export interface IssueFilters {
-  state?: "OPEN" | "RESOLVED" | "IGNORED";
+  state?: IssueView;
+  /** Start of the latest completed full audit; OPEN issues not seen since are "not re-checked". */
+  since?: Date | null;
   severity?: string;
   category?: string;
   pageType?: string;
   q?: string;
 }
 
+/**
+ * Spec 02.04: an open issue whose URL was not re-evaluated by the latest full
+ * audit is "not re-checked" (e.g. the URL is no longer crawled). It is shown
+ * separately instead of counting as a current finding.
+ */
+export async function freshnessCutoff(shopId: string, siteId: string): Promise<Date | null> {
+  const r = await latestRun(shopId, siteId, { done: true, full: true });
+  return r?.startedAt ?? null;
+}
+
 function issueConds(shopId: string, siteId: string, f: IssueFilters): SQL[] {
-  const c: SQL[] = [eq(issues.shopId, shopId), eq(issues.siteId, siteId), eq(issues.state, f.state ?? "OPEN")];
+  const view = f.state ?? "OPEN";
+  const state = view === "NOT_CHECKED" ? "OPEN" : view;
+  const c: SQL[] = [eq(issues.shopId, shopId), eq(issues.siteId, siteId), eq(issues.state, state)];
+  if (view === "OPEN" && f.since) c.push(gte(issues.lastSeenAt, f.since));
+  if (view === "NOT_CHECKED") c.push(f.since ? lt(issues.lastSeenAt, f.since) : sql`false`);
   if (f.severity) c.push(eq(issues.severity, f.severity));
   if (f.category) c.push(eq(issues.category, f.category));
   if (f.pageType) c.push(eq(issues.pageType, f.pageType));
@@ -140,11 +158,11 @@ export async function issueGroups(shopId: string, siteId: string, f: IssueFilter
     .sort((a, b) => sevOrder[a.rule.severity] - sevOrder[b.rule.severity] || b.n - a.n);
 }
 
-export async function issueCounts(shopId: string, siteId: string) {
+export async function issueCounts(shopId: string, siteId: string, since: Date | null = null) {
   const rows = await db
     .select({ category: issues.category, severity: issues.severity, n: count() })
     .from(issues)
-    .where(and(eq(issues.shopId, shopId), eq(issues.siteId, siteId), eq(issues.state, "OPEN")))
+    .where(and(...issueConds(shopId, siteId, { state: "OPEN", since })))
     .groupBy(issues.category, issues.severity);
   const bySeverity = { critical: 0, warning: 0, notice: 0 } as Record<string, number>;
   const byCategory: Record<string, { critical: number; warning: number; notice: number; total: number }> = {};
@@ -154,7 +172,10 @@ export async function issueCounts(shopId: string, siteId: string) {
     c[r.severity as "critical" | "warning" | "notice"] += r.n;
     c.total += r.n;
   }
-  return { bySeverity, byCategory, total: rows.reduce((a, r) => a + r.n, 0) };
+  const [stale] = since
+    ? await db.select({ n: count() }).from(issues).where(and(...issueConds(shopId, siteId, { state: "NOT_CHECKED", since })))
+    : [{ n: 0 }];
+  return { bySeverity, byCategory, total: rows.reduce((a, r) => a + r.n, 0), notChecked: stale?.n ?? 0 };
 }
 
 /** Check pass rates per category for the latest run (denominators for the breakdown). */

@@ -95,6 +95,7 @@ export interface Extraction {
   mainScriptCount: number; // inline/external scripts inside the main content area
   soft404Signals: string[];
   policyLinks: string[];
+  policySignals: { shipping: boolean; returns: boolean };
 }
 
 const MAX_IMAGES = 200;
@@ -320,11 +321,22 @@ export function extractHtml(html: string, pageUrl: string): Extraction {
       return;
     }
     if (linkMap.size >= MAX_LINKS) return;
-    const anchor = clean($el.text()) || clean($el.attr("aria-label")) || clean($el.find("img").attr("alt"));
+    // Strip <noscript>/<script> so lazy-image fallbacks don't leak markup into anchor text.
+    const textOnly = clean($el.clone().find("noscript, script, style, svg").remove().end().text());
+    const anchor = textOnly || clean($el.attr("aria-label")) || clean($el.find("img").first().attr("alt"));
     linkMap.set(href, { href, anchor: anchor.slice(0, 200), rel: $el.attr("rel") ?? null, navigational });
   });
   const links = [...linkMap.values()];
-  const policyLinks = [...new Set(links.filter((l) => /\/policies\/[a-z-]+/.test(new URL(l.href).pathname)).map((l) => new URL(l.href).pathname.replace(/^\/[a-z-]+(?=\/policies)/, "")))];
+  // Policy discoverability: Shopify policy pages or any page whose path/anchor
+  // is about shipping/delivery or returns/refunds (themes often use /pages/...).
+  const pageHost = (() => { try { return new URL(pageUrl).host; } catch { return ""; } })();
+  const policyCandidates = links.filter((l) => {
+    try { return new URL(l.href).host === pageHost; } catch { return false; }
+  });
+  const isShipping = (l: LinkRef) => /shipping-policy|ship|deliver/i.test(new URL(l.href).pathname) || /shipping|delivery/i.test(l.anchor);
+  const isReturns = (l: LinkRef) => /refund-policy|refund|return|exchange|cancellation/i.test(new URL(l.href).pathname) || /refund|return|exchange|cancellation/i.test(l.anchor);
+  const policyLinks = [...new Set(policyCandidates.filter((l) => isShipping(l) || isReturns(l) || /\/policies\//.test(new URL(l.href).pathname)).map((l) => new URL(l.href).pathname))].slice(0, 20);
+  const policySignals = { shipping: policyCandidates.some(isShipping), returns: policyCandidates.some(isReturns) };
 
   // Mixed content (http resources on https page)
   const mixedContent: string[] = [];
@@ -397,6 +409,7 @@ export function extractHtml(html: string, pageUrl: string): Extraction {
     mainScriptCount,
     soft404Signals,
     policyLinks,
+    policySignals,
   };
 }
 

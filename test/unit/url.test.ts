@@ -26,6 +26,7 @@ describe("Shopify page types", () => {
     ["/products/rose", "product", null],
     ["/collections/roses/products/rose", "product", null],
     ["/collections/roses", "collection", null],
+    ["/collections/roses/red", "collection_tag", null],
     ["/collections", "collection_list", null],
     ["/pages/about", "page", null],
     ["/blogs/news/spring", "article", null],
@@ -46,5 +47,9 @@ describe("Shopify page types", () => {
     expect(isExcludedPath("/collections/all", "?sort_by=price")).toBeTruthy();
     expect(isExcludedPath("/collections/a+b", "")).toBeTruthy();
     expect(isExcludedPath("/products/x", "")).toBeNull();
+    expect(isExcludedPath("/cdn-cgi/l/email-protection", "")).toBe("cdn_service_route");
+    expect(isExcludedPath("/cdn/shop/products/a_1400x.jpg", "?v=1")).toBe("non_html_resource");
+    expect(isExcludedPath("/agents.md", "")).toBe("non_html_resource");
+    expect(isExcludedPath("/customer_authentication/redirect", "?locale=en")).toBeTruthy();
   });
 });

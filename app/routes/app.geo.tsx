@@ -14,7 +14,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   if (!site) return { run: null, tz: ctx.shop.timezone } as const;
   const run = await latestRun(ctx.shop.id, site.id, { done: true, full: true });
   if (!run) return { run: null, tz: ctx.shop.timezone } as const;
-  const [scores, dims, groups] = await Promise.all([scoresForRun(ctx.shop.id, run.id), geoDimensions(ctx.shop.id, run.id), issueGroups(ctx.shop.id, site.id, { category: "geo" })]);
+  const [scores, dims, groups] = await Promise.all([scoresForRun(ctx.shop.id, run.id), geoDimensions(ctx.shop.id, run.id), issueGroups(ctx.shop.id, site.id, { category: "geo", since: run.startedAt })]);
   return {
     tz: ctx.shop.timezone,
     run: { id: run.id, finishedAt: run.finishedAt?.toISOString() ?? null },

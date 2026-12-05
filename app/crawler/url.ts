@@ -53,6 +53,7 @@ export type PageType =
   | "product"
   | "collection"
   | "collection_list"
+  | "collection_tag"
   | "page"
   | "article"
   | "blog"
@@ -87,7 +88,8 @@ export function classifyShopifyPath(pathname: string): { pageType: PageType; loc
   else if (seg[0] === "products" && seg.length >= 2) pageType = "product";
   else if (seg[0] === "collections" && seg.length === 1) pageType = "collection_list";
   else if (seg[0] === "collections" && seg[2] === "products" && seg.length >= 4) pageType = "product";
-  else if (seg[0] === "collections" && seg.length >= 2) pageType = "collection";
+  else if (seg[0] === "collections" && seg.length === 2) pageType = "collection";
+  else if (seg[0] === "collections" && seg.length >= 3) pageType = "collection_tag"; // tag-filtered view
   else if (seg[0] === "pages" && seg.length >= 2) pageType = "page";
   else if (seg[0] === "blogs" && seg.length >= 3 && seg[2] !== "tagged") pageType = "article";
   else if (seg[0] === "blogs" && seg.length >= 2) pageType = "blog";
@@ -99,8 +101,13 @@ export function classifyShopifyPath(pathname: string): { pageType: PageType; loc
 }
 
 /** Routes the crawler must never fetch (private, transactional or infinite). */
+const NON_HTML_EXT = /\.(jpe?g|png|gif|webp|avif|svg|ico|bmp|tiff?|pdf|mp4|webm|mov|m4v|mp3|wav|zip|gz|css|js|mjs|map|json|xml|txt|md|csv|woff2?|ttf|otf|eot)$/i;
+
 export function isExcludedPath(pathname: string, search: string): string | null {
   const { rest } = splitLocale(pathname);
+  if (/^\/cdn-cgi\//.test(pathname)) return "cdn_service_route"; // e.g. Cloudflare email obfuscation
+  if (/^\/cdn\//.test(rest) || NON_HTML_EXT.test(pathname)) return "non_html_resource";
+  if (/^\/(customer_authentication|customer_identity|services|sf_)/.test(rest)) return "private_or_transactional_route";
   if (/^\/(cart|checkout|checkouts|account|orders)(\/|$)/.test(rest)) return "private_or_transactional_route";
   if (/^\/(apps|tools)\//.test(rest)) return "app_proxy_route";
   if (/^\/search(\/|$)/.test(rest)) return "internal_search";
@@ -114,6 +121,7 @@ export const PAGE_TYPE_LABEL: Record<PageType, string> = {
   product: "Product",
   collection: "Collection",
   collection_list: "Collection list",
+  collection_tag: "Collection tag filter",
   page: "Page",
   article: "Blog article",
   blog: "Blog",
@@ -123,6 +131,18 @@ export const PAGE_TYPE_LABEL: Record<PageType, string> = {
   account: "Account",
   other: "Other",
 };
+
+/**
+ * Crawl priority adjustment: canonical resources first; collection-scoped
+ * product URLs (canonicalize to /products/...) and tag-filter views last, so a
+ * limited crawl is spent on distinct pages.
+ */
+export function priorityAdjustment(pathname: string, pageType: PageType): number {
+  const { rest } = splitLocale(pathname);
+  if (pageType === "collection_tag") return -25;
+  if (pageType === "product" && rest.startsWith("/collections/")) return -15;
+  return 0;
+}
 
 /** Template groups used for dashboard/store-level scoring. */
 export type TemplateGroup = "home" | "product" | "collection" | "content" | "other";

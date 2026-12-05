@@ -21,17 +21,21 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const [scores, history, counts, groups, passRates, activity, idx] = await Promise.all([
     scoresForRun(shopId, last.id),
     scoreHistory(shopId, site.id),
-    issueCounts(shopId, site.id),
-    issueGroups(shopId, site.id),
+    issueCounts(shopId, site.id, last.startedAt),
+    issueGroups(shopId, site.id, { since: last.startedAt }),
     categoryPassRates(shopId, last.id),
     recentActivity(shopId, 8),
     indexabilityDistribution(shopId, last.id),
   ]);
-  const prev = history.length >= 2 ? history[history.length - 2] : null;
+  // Only compare with the previous audit when it used the same scoring version.
+  const prevCandidate = history.length >= 2 ? history[history.length - 2] : null;
+  const latestVersion = history.length ? history[history.length - 1].version : null;
+  const prev = prevCandidate && prevCandidate.version === latestVersion ? prevCandidate : null;
   const ai = (last.aiCrawlerAccess as { bots: { token: string; scored: boolean; allowedAll: boolean; purpose: string }[] } | null)?.bots ?? [];
   const scoredBots = ai.filter((b) => b.scored);
   const totalPages = idx.reduce((a, r) => a + r.n, 0);
   const indexable = idx.filter((r) => r.indexability === "eligible").reduce((a, r) => a + r.n, 0);
+  const canonicalized = idx.filter((r) => r.indexability === "alternate_canonical").reduce((a, r) => a + r.n, 0);
   return {
     ...base,
     site: { id: site.id, origin: site.origin },
@@ -47,7 +51,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     passRates,
     activity: activity.map((a) => ({ id: a.id, action: a.action, actor: a.actor, at: a.createdAt.toISOString(), target: a.target })),
     ai: { allowed: scoredBots.filter((b) => b.allowedAll).length, total: scoredBots.length, blocked: scoredBots.filter((b) => !b.allowedAll).map((b) => b.token) },
-    indexable: { n: indexable, total: totalPages },
+    indexable: { n: indexable, canonicalized, total: totalPages },
   } as const;
 };
 
@@ -134,7 +138,7 @@ export default function Dashboard() {
       <div className="grid grid--4 section">
         <StatTile label="Open critical issues" value={d.counts.bySeverity.critical ?? 0} tone={(d.counts.bySeverity.critical ?? 0) > 0 ? "critical" : "success"} meta={`${d.counts.total} open issues in total · ${d.counts.bySeverity.warning ?? 0} warnings`} />
         <StatTile label="Pages scored" value={s?.pagesScored ?? 0} meta={`${d.last.fetched} URLs fetched · redirects & errors are listed, not scored`} help="Only HTML pages that returned 200 without redirect are scored. Unaudited pages are never counted as 0." />
-        <StatTile label="Indexable URLs" value={d.indexable.total ? `${Math.round((d.indexable.n / d.indexable.total) * 100)}%` : "—"} meta={`${d.indexable.n} of ${d.indexable.total} crawled URLs eligible (crawler-inferred, not Google index status)`} />
+        <StatTile label="Indexing signals OK" help="Share of crawled URLs that are either indexable or correctly canonicalized to another URL. Crawler-inferred; not Google's index status." value={d.indexable.total ? `${Math.round(((d.indexable.n + d.indexable.canonicalized) / d.indexable.total) * 100)}%` : "—"} meta={`${d.indexable.n} indexable · ${d.indexable.canonicalized} canonicalized · ${d.indexable.total - d.indexable.n - d.indexable.canonicalized} noindex, blocked, redirect or error`} />
         <StatTile label="AI crawler access" value={d.ai.total ? `${d.ai.allowed}/${d.ai.total}` : "—"} tone={d.ai.allowed < d.ai.total ? "warning" : "success"} meta={d.ai.blocked.length ? `Blocked: ${d.ai.blocked.join(", ")}` : "All search & AI-retrieval crawlers allowed by robots.txt"} />
       </div>
 

@@ -1,7 +1,7 @@
 /** CSV export of issues with filter metadata (10.03). Resource route. */
 import type { LoaderFunctionArgs } from "react-router";
 import { siteContext } from "../lib/route-helpers.server";
-import { listIssues } from "../services/reports.server";
+import { freshnessCutoff, listIssues, type IssueView } from "../services/reports.server";
 import { RULE_BY_ID } from "../crawler/rules/registry";
 import { toCsv } from "../lib/csv";
 
@@ -9,8 +9,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { ctx, site, url } = await siteContext(request);
   if (!site) return new Response("No site", { status: 404 });
   const stateParam = (url.searchParams.get("state") ?? "open").toUpperCase();
-  const state = (["OPEN", "RESOLVED", "IGNORED"].includes(stateParam) ? stateParam : "OPEN") as "OPEN" | "RESOLVED" | "IGNORED";
-  const filters = { state, severity: url.searchParams.get("severity") || undefined, category: url.searchParams.get("category") || undefined, ruleId: url.searchParams.get("rule") || undefined };
+  const state = (["OPEN", "NOT_CHECKED", "RESOLVED", "IGNORED"].includes(stateParam) ? stateParam : "OPEN") as IssueView;
+  const since = await freshnessCutoff(ctx.shop.id, site.id);
+  const filters = { state, since, severity: url.searchParams.get("severity") || undefined, category: url.searchParams.get("category") || undefined, ruleId: url.searchParams.get("rule") || undefined };
   const rows: unknown[][] = [];
   for (let page = 1; page <= 200; page++) {
     const { rows: chunk } = await listIssues(ctx.shop.id, site.id, filters, page, 500);

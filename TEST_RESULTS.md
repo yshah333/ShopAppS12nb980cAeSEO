@@ -1,12 +1,12 @@
 # Test results
 
-**Run:** 2026-12-05 · Node 22.23 · PostgreSQL 16 · Redis 7 · Chromium (Chrome stable) · Playwright 1.65
+**Run:** 2026-12-05 (updated after live audit) · Node 22.23 · PostgreSQL 16 · Redis 7 · Chromium (Chrome stable) · Playwright 1.65
 
 | Suite | Command | Result |
 |---|---|---|
 | TypeScript (strict) | `npm run typecheck` | ✅ pass |
 | Lint | `npm run lint` | ✅ pass |
-| Unit | `npx vitest run test/unit` | ✅ 65 / 65 |
+| Unit | `npx vitest run test/unit` | ✅ 67 / 67 |
 | Integration — spec acceptance 02.05 | `npx vitest run test/integration` | ✅ 16 / 16 |
 | Browser e2e | `npm run test:e2e` | ✅ 12 / 12 |
 | Production build | `npm run build` | ✅ pass; no server modules in client bundle |
@@ -19,6 +19,10 @@ Onboarding → start audit → live progress → completed; every route rendered
 
 Screenshots: `docs/screenshots/` (fixture data, clearly labelled "Test fixture" in the UI).
 
+## Live audit
+www.weflowers.com, 2026-12-05: 409 URLs, 0 failures, complete crawl. Findings: `docs/audits/weflowers-2026-12-05.md`.
+
 ## Environment notes
+- One e2e run hit a transient React hydration warning right after a dev-server restart (Vite dependency re-optimization reload); it did not reproduce in three reruns.
 - Shopify CDN (Inter font, Polaris/App Bridge scripts) is unreachable in the build sandbox; font requests to `cdn.shopify.com` are excluded from the failed-request check.
 - Not run here: embedded install on a development store, live WeFlowers audit (see `KNOWN_LIMITATIONS.md`).

@@ -6,7 +6,7 @@ import os from "node:os";
 import { Worker } from "bullmq";
 import { Redis } from "ioredis";
 import { db, pool } from "../app/db.server";
-import { getEnv } from "../app/lib/env.server";
+import { crawlerProxyUrl, getEnv } from "../app/lib/env.server";
 import { CRAWL_QUEUE, type CrawlJobData } from "../app/lib/queue.server";
 import { runCrawl } from "../app/crawler/engine";
 import { createRenderer, type Renderer } from "../app/crawler/renderer";
@@ -15,6 +15,7 @@ const env = getEnv();
 const connection = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
 const workerId = `${os.hostname()}-${process.pid}`;
 const concurrency = Number(process.env.WORKER_CONCURRENCY ?? 2);
+const proxyUrl = crawlerProxyUrl();
 
 let renderer: Renderer | null = null;
 let rendererState: "disabled" | "available" | "unavailable" = "disabled";
@@ -23,6 +24,7 @@ if (env.RENDER_ENABLED) {
     executablePath: env.RENDER_BROWSER_PATH,
     allowPrivateHosts: env.CRAWLER_ALLOW_PRIVATE_HOSTS,
     userAgent: env.CRAWLER_USER_AGENT,
+    proxyServer: proxyUrl,
   });
   rendererState = renderer ? "available" : "unavailable";
 }
@@ -48,6 +50,7 @@ const worker = new Worker<CrawlJobData>(
         db,
         userAgent: env.CRAWLER_USER_AGENT,
         allowPrivateHosts: env.CRAWLER_ALLOW_PRIVATE_HOSTS,
+        proxyUrl,
         renderer,
         log,
       });
@@ -76,7 +79,7 @@ const beat = async () => {
 };
 await beat();
 const hb = setInterval(beat, 10_000);
-log("worker ready", { concurrency, renderer: rendererState });
+log("worker ready", { concurrency, renderer: rendererState, proxy: proxyUrl ? "on (dev)" : "off" });
 
 async function shutdown(signal: string) {
   log("shutting down", { signal });

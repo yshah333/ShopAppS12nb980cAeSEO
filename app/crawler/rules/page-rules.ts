@@ -300,10 +300,9 @@ export function evaluatePage(e: PageEvidence): { checks: CheckResult[]; indexabi
     }
   }
   if (e.pageType === "home" || e.pageType === "product") {
-    const has = (p: string) => x.policyLinks.some((l) => l.includes(p));
-    const shipping = has("shipping-policy");
-    const returns = has("refund-policy") || has("return");
-    out.push(partial("GEO-ANSWER-POLICIES", (Number(shipping) + Number(returns)) / 2, { observed: `shipping policy ${shipping ? "linked" : "not linked"}, returns policy ${returns ? "linked" : "not linked"}`, expected: "Both linked" }));
+    const shipping = x.policySignals.shipping;
+    const returns = x.policySignals.returns;
+    out.push(partial("GEO-ANSWER-POLICIES", (Number(shipping) + Number(returns)) / 2, { observed: `shipping/delivery info ${shipping ? "linked" : "not linked"}, returns/refund info ${returns ? "linked" : "not linked"}`, expected: "Both linked", evidence: { policyLinks: x.policyLinks } }));
   }
   if (e.rendered) {
     const raw = x.wordCount;
@@ -314,5 +313,11 @@ export function evaluatePage(e: PageEvidence): { checks: CheckResult[]; indexabi
       : pass("GEO-ANSWER-SERVER-CONTENT", { observed: `${raw} raw / ${rend} rendered words` }));
   }
 
+  // A canonicalized duplicate (e.g. /collections/x/products/y → /products/y) is
+  // represented by its canonical page: keep only technical/indexability checks
+  // so content findings are reported once, on the canonical URL.
+  if (indexability === "alternate_canonical") {
+    return { checks: out.filter((c) => /^(TECH|IDX|INTL)-/.test(c.ruleId)), indexability };
+  }
   return { checks: out, indexability };
 }

@@ -45,6 +45,7 @@ describe("extractHtml", () => {
     expect(x.links.some((l) => l.href === "https://other.example/x")).toBe(true);
     expect(x.links.some((l) => l.href.startsWith("mailto"))).toBe(false);
     expect(x.policyLinks).toEqual(["/policies/shipping-policy"]);
+    expect(x.policySignals).toEqual({ shipping: true, returns: false });
   });
   it("evaluates page rules with evidence", () => {
     const { checks, indexability } = evaluatePage({
@@ -58,6 +59,15 @@ describe("extractHtml", () => {
     expect(byId["IMG-ALT-MISSING"].status).toBe("partial");
     expect(byId["GEO-EVIDENCE-PRICE"].status).toBe("pass");
     expect(byId["ONP-DESC-LENGTH"].status).toBe("fail");
+  });
+});
+
+describe("anchors and policy pages", () => {
+  it("ignores noscript markup in anchors and detects /pages/ policy links by path or text", () => {
+    const x = extractHtml(`<html><body><main><a href="/blogs/a"><noscript><img src="/x.jpg" alt="Alt text"></noscript><img src="/x.jpg" alt="Alt text"></a></main>
+      <footer><a href="/pages/shipping">Shipping &amp; Delivery</a><a href="/pages/cancellation-refund">Cancellation &amp; Refund</a></footer></body></html>`, "https://s.ex/");
+    expect(x.links.find((l) => l.href.endsWith("/blogs/a"))?.anchor).toBe("Alt text");
+    expect(x.policySignals).toEqual({ shipping: true, returns: true });
   });
 });
 

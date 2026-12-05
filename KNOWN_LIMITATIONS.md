@@ -2,7 +2,7 @@
 
 ## Not verified in this build environment
 - **Live Shopify install**: auth, capability probe and webhooks follow the official template and library but have not been exercised against a real store yet.
-- **Live storefronts (incl. WeFlowers)**: the build sandbox can only reach package registries and GitHub. The crawler was verified against a local fixture store that reproduces Shopify markup and the spec's acceptance defects. Run the first live audit locally (README §2).
+- **Live storefronts**: WeFlowers (www.weflowers.com) was audited on 2026-12-05 from the development sandbox through its egress proxy, after the domain was allowed. From there, external links cannot be checked, third-party scripts are blocked during rendering, and timings reflect the proxy, not real users. Other domains are not reachable from the sandbox.
 - **AI crawler registry**: compiled from vendor documentation URLs, not re-verified live for this release (flagged in the UI).
 - **Inter font / Polaris CDN** were unreachable in the sandbox; screenshots use the system font fallback.
 
