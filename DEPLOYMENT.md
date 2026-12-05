@@ -9,6 +9,9 @@ One Docker image, two processes:
 - Environment: see `.env.example`. Production must set `NODE_ENV=production`, `ENCRYPTION_KEY`, Shopify credentials, `SHOPIFY_APP_URL`. Never set `DEV_STANDALONE` or `CRAWLER_ALLOW_PRIVATE_HOSTS` (the app refuses to start).
 - Chromium for rendered sampling is installed in the image; set `RENDER_ENABLED=false` to skip.
 
+## Railway (current test hosting)
+`railway.json` configures the web service (Dockerfile, `/healthz` health check); `deploy/railway.worker.json` configures the worker. Click-by-click: `docs/SETUP_WEFLOWERS.md`. Before the public App Store launch, confirm the hosting supports Shopify's required IP allowlist (fixed egress IPs or an allowlisted ASN).
+
 ## Steps
 1. `docker build -t seo-geo-app .`
 2. Provision Postgres + Redis; set env vars.

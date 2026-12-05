@@ -19,6 +19,7 @@ All routes require `requireShop()` (Shopify session token, or the local dev shop
 | | | `intent=cancel` / `resume` | `crawl.cancelRun` / `resumeRun` | crawl_run, job | |
 | | | `intent=recheck` | `crawl.recheckUrl` (single-URL run) | crawl_run, job | |
 | | | `intent=ignore` / `reopen` | `issues.setIssueState` + audit log | issue, audit_log | |
+| `/healthz` | (resource) | loader | DB ping | — | unauthenticated, up/down only |
 | `/webhooks/*` | — | action | uninstall, scopes_update, privacy | shop, session, crawl_run, webhook_event | — |
 
 Errors: commands return `{ ok: false, error: { code, message } }` with an HTTP status; the UI shows the message in a toast or inline.

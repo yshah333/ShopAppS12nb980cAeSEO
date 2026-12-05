@@ -49,6 +49,8 @@ Want to try it without touching a live site first? `npm run fixture:store` start
 
 ## 3. Run embedded in Shopify Admin
 
+**No local installs possible?** Follow `docs/SETUP_WEFLOWERS.md` — Railway hosting + GitHub Codespaces, entirely in the browser.
+
 ```bash
 npm run config:link           # link shopify.app.toml to your Partner app
 npm run worker                # keep the worker running

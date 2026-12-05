@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2 — 2026-12-05 — hosting & install path
+- `/healthz` probe; Railway configs (web + worker); fixed Dockerfile (Chromium matched to playwright-core).
+- GitHub Codespaces dev container (Node 22, PostgreSQL, Redis, Chromium, Shopify CLI).
+- `scripts/shopify-config.mjs` writes the hosted Shopify app config; `docs/SETUP_WEFLOWERS.md` browser-only install guide.
+
 ## 0.1.1 — 2026-12-05 — first live audit (WeFlowers)
 - Live-audit fixes: skip static files, `/cdn/` and `/cdn-cgi/` URLs; recognise shipping/returns links on `/pages/`; strip `<noscript>` from anchors; count links to canonicalized duplicates toward the canonical page; report canonicalized duplicates once (technical/indexability only, not scored); classify `/collections/<handle>/<tag>` as tag-filter pages (own type, lower crawl priority).
 - Issues not re-evaluated by the latest full audit are shown as "Not re-checked" instead of current findings (spec 02.04).
