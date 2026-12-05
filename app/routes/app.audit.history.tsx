@@ -1,10 +1,7 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { Link, useLoaderData } from "react-router";
 import { siteContext } from "../lib/route-helpers.server";
-import { listRuns } from "../services/reports.server";
-import { db } from "../db.server";
-import { scoreSnapshots } from "../db/schema";
-import { and, eq, inArray } from "drizzle-orm";
+import { listRuns, storeScoresForRuns } from "../services/reports.server";
 import { Card, EmptyState, Page, RunStatusBadge, ScoreBar, useHref } from "../ui/components";
 import { DataTable, DateTime, duration } from "../ui/data";
 
@@ -12,9 +9,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { ctx, site } = await siteContext(request);
   if (!site) return { tz: ctx.shop.timezone, runs: [], origin: null };
   const runs = await listRuns(ctx.shop.id, site.id, 50);
-  const scores = runs.length
-    ? await db.select().from(scoreSnapshots).where(and(eq(scoreSnapshots.shopId, ctx.shop.id), eq(scoreSnapshots.scope, "store"), inArray(scoreSnapshots.runId, runs.map((r) => r.id))))
-    : [];
+  const scores = await storeScoresForRuns(ctx.shop.id, runs.map((r) => r.id));
   const byRun = new Map(scores.map((s) => [s.runId, s]));
   return {
     tz: ctx.shop.timezone,

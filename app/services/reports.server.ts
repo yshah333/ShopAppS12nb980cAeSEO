@@ -322,6 +322,11 @@ export async function listRuns(shopId: string, siteId: string, limit = 30) {
   return db.select().from(crawlRuns).where(and(eq(crawlRuns.shopId, shopId), eq(crawlRuns.siteId, siteId))).orderBy(desc(crawlRuns.createdAt)).limit(limit);
 }
 
+export async function storeScoresForRuns(shopId: string, runIds: string[]) {
+  if (!runIds.length) return [];
+  return db.select().from(scoreSnapshots).where(and(eq(scoreSnapshots.shopId, shopId), eq(scoreSnapshots.scope, "store"), inArray(scoreSnapshots.runId, runIds)));
+}
+
 export async function getRun(shopId: string, runId: string) {
   const [r] = await db.select().from(crawlRuns).where(and(eq(crawlRuns.shopId, shopId), eq(crawlRuns.id, runId)));
   return r ?? null;

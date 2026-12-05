@@ -115,10 +115,9 @@ export function evaluatePage(e: PageEvidence): { checks: CheckResult[]; indexabi
 
   // Everything below needs an HTML 2xx document.
   const htmlOk = ok2xx && e.isHtml && !!x;
-  if (!htmlOk || !x) {
-    out.push(e.status !== null && e.status < 400 && !e.fetchError ? pass("GEO-ACCESS-HTTP") : fail("GEO-ACCESS-HTTP", { observed: e.status ? `HTTP ${e.status}` : e.fetchError?.code ?? "no response", expected: "HTTP 200" }));
-    return { checks: out, indexability };
-  }
+  // Error/non-HTML URLs are reported once via TECH-HTTP-STATUS / TECH-FETCH-ERROR;
+  // GEO access is only scored on pages (avoids double-counting one defect).
+  if (!htmlOk || !x) return { checks: out, indexability };
 
   // ---- Technical ----
   out.push(x.soft404Signals.length

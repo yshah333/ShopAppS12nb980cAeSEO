@@ -1,0 +1,31 @@
+# Local / staging stack: PostgreSQL, Redis, web app and one worker.
+# Production: run the same image on your host of choice (see DEPLOYMENT.md).
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: seogeo
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+  redis:
+    image: redis:7
+    ports: ["6379:6379"]
+  web:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://postgres@postgres:5432/seogeo
+      REDIS_URL: redis://redis:6379
+    ports: ["3000:3000"]
+    depends_on: [postgres, redis]
+  worker:
+    build: .
+    command: ["npm", "run", "worker"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://postgres@postgres:5432/seogeo
+      REDIS_URL: redis://redis:6379
+    depends_on: [postgres, redis]
+volumes:
+  pgdata:

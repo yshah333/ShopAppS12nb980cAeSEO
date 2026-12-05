@@ -1,39 +1,63 @@
-on: [push, pull_request]
-
 name: CI
 
+on:
+  push:
+    branches: [main]
+  pull_request:
+
 jobs:
-  CI:
-    name: Node ${{ matrix.node }} and ${{ matrix.manager }}
+  checks:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        node: [22, 24]
-        manager: ['npm', 'yarn', 'pnpm']
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: seogeo_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+    env:
+      DATABASE_URL: postgresql://postgres@127.0.0.1:5432/seogeo_test
+      TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/seogeo_test
+      REDIS_URL: redis://127.0.0.1:6379
+      SHOPIFY_API_KEY: ci
+      SHOPIFY_API_SECRET: ci
+      SHOPIFY_APP_URL: http://localhost:3000
+      SCOPES: read_products,read_markets
     steps:
-      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node }}
-
-      - name: Install pnpm
-        if: ${{ matrix.manager == 'pnpm' }}
-        uses: pnpm/action-setup@0e279bb959325dab635dd2c09392533439d90093 # v6.0.8
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run setup
+      - name: Unit + integration tests (fixture store, real Postgres, headless Chromium)
+        run: npm test
+        env:
+          RENDER_BROWSER_PATH: ""
+      - run: npm run build
+      - name: End-to-end (standalone mode + fixture store + worker)
+        env:
+          DEV_STANDALONE: "true"
+          CRAWLER_ALLOW_PRIVATE_HOSTS: "true"
+          RENDER_ENABLED: "true"
+          DATABASE_URL: postgresql://postgres@127.0.0.1:5432/seogeo_test
+        run: |
+          npm run fixture:store &
+          npm run worker &
+          npx react-router dev --port 3000 &
+          npx wait-on -t 60000 http://localhost:3000/app http://127.0.0.1:4173/
+          npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          version: 8
-
-      - name: Install dependencies using ${{ matrix.manager }}
-        run: ${{ matrix.manager }} install
-
-      - name: Run TypeScript type checking
-        if: ${{ !startsWith(github.head_ref || github.ref_name, 'javascript') }}
-        run: npx tsc --noEmit
-
-      - name: Run ESLint
-        run: npm run lint
-
-      - name: Validate Prisma
-        run: npx prisma generate && npx prisma validate
-
-      - name: Build application
-        run: npm run build
+          name: screenshots
+          path: docs/screenshots
