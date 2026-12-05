@@ -56,7 +56,7 @@ jobs:
           npx react-router dev --port 3000 &
           npx wait-on -t 60000 http://localhost:3000/app http://127.0.0.1:4173/
           npx playwright test
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: screenshots
