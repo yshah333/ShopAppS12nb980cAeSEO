@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.1.3 — 2026-12-10 — name and install path
-- App renamed **Obzarve SEO & AI Visibility** (UI brand, default config, config script).
+- App renamed **Obzil** (working name; UI brand, default config, config script).
 - Install guide moved to the Obzarve Partner organization with custom distribution, IP allowlist (Railway static IPs) and install link; Codespace setup installs Shopify CLI first.
 
 ## 0.1.2 — 2026-12-05 — hosting & install path

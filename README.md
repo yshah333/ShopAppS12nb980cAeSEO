@@ -1,4 +1,4 @@
-# Obzarve SEO & AI Visibility (Shopify app) — Milestone 1
+# Obzil — SEO & AI visibility for Shopify — Milestone 1
 
 An embedded Shopify app that runs **evidence-based, read-only** technical SEO audits and **GEO (AI-search) readiness** checks on a storefront, and scores the homepage, products, collections and other pages.
 

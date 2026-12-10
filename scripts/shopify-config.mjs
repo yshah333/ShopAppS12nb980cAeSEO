@@ -10,7 +10,7 @@
  */
 import fs from "node:fs";
 
-const [name, rawUrl, appName = "Obzarve SEO & AI Visibility"] = process.argv.slice(2);
+const [name, rawUrl, appName = "Obzil"] = process.argv.slice(2);
 if (!name || !rawUrl) {
   console.error('Usage: node scripts/shopify-config.mjs <config-name> <https://app-url> ["App name"]');
   process.exit(1);

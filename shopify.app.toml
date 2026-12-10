@@ -1,6 +1,6 @@
 # Shopify app configuration. Link to your Partner app with `npm run config:link`.
 client_id = ""
-name = "Obzarve SEO & AI Visibility"
+name = "Obzil"
 embedded = true
 
 [access_scopes]

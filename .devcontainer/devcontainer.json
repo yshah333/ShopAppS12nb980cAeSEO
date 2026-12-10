@@ -1,5 +1,5 @@
 {
-  "name": "Obzarve SEO & AI Visibility",
+  "name": "Obzil",
   "dockerComposeFile": "docker-compose.yml",
   "service": "app",
   "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",

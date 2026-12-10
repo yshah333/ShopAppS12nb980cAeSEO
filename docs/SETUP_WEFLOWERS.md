@@ -1,6 +1,6 @@
 # Install the app on WeFlowers (browser only — nothing installed on your laptop)
 
-The app is **Obzarve SEO & AI Visibility**. Every app record lives in the **Obzarve Partner organization**, so the client (WeFlowers) can install and use the app but never owns its settings, secret or code. Two app records come from this one codebase:
+The app is **Obzil** (working name). Every app record lives in the **Obzarve Partner organization**, so the client (WeFlowers) can install and use the app but never owns its settings, secret or code. Two app records come from this one codebase:
 - **WeFlowers record** (config `weflowers`) — **Custom distribution**, installed on WeFlowers through an install link (this guide).
 - **App Store record** (later, Milestone 6) — **Public distribution**. Never pick "Custom distribution" for that one: the distribution method cannot be changed.
 
@@ -43,10 +43,10 @@ Time: about 45 minutes. You need: GitHub (done), a Railway account on the **Pro*
    ```bash
    shopify app config link
    ```
-   Open the login link and approve. Choose the **Obzarve** organization → **Create a new app** → name **Obzarve SEO & AI Visibility**. For the configuration name, **delete the pre-filled text first**, then type **weflowers** (the file must be `shopify.app.weflowers.toml`).
+   Open the login link and approve. Choose the **Obzarve** organization → **Create a new app** → name **Obzil**. For the configuration name, **delete the pre-filled text first**, then type **weflowers** (the file must be `shopify.app.weflowers.toml`).
 4. Write the hosted configuration (use your APP URL):
    ```bash
-   node scripts/shopify-config.mjs weflowers https://shopapps12nb980caeseo-production.up.railway.app "Obzarve SEO & AI Visibility"
+   node scripts/shopify-config.mjs weflowers https://shopapps12nb980caeseo-production.up.railway.app
    ```
 5. Push the configuration to Shopify:
    ```bash
@@ -69,7 +69,7 @@ Time: about 45 minutes. You need: GitHub (done), a Railway account on the **Pro*
 2. **IP allowlist** (required by Shopify before installing a custom app on a store outside your organization): **dev.shopify.com** → Obzarve → the app → **Settings → IP allowlist → IP addresses** → add the Railway static IPs from Part A step 7 → test against recent traffic → turn on enforcement.
 3. **Install link:** app **Home → Distribution → Select distribution method → Custom distribution** → enter WeFlowers' `xxxx.myshopify.com` (or `admin.shopify.com/store/xxxx`) address → **Generate link**.
 4. Send the link to the WeFlowers store owner (or open it yourself if your staff account on WeFlowers can install apps). They approve the read-only permissions (products, markets).
-5. In WeFlowers admin open **Apps → Obzarve SEO & AI Visibility**. Settings & status should show all dependencies operational and the store's domains verified.
+5. In WeFlowers admin open **Apps → Obzil**. Settings & status should show all dependencies operational and the store's domains verified.
 6. **Technical SEO audit → Start audit** with `https://www.weflowers.com`.
 
 ## If something goes wrong

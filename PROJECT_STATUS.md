@@ -19,7 +19,7 @@
 See *Partial* rows in `REQUIREMENTS_TRACEABILITY.md` (e.g. catalog seeding, incremental/scheduled crawls, near-duplicates, x-default, retention jobs).
 
 ## Not verified yet (needs your accounts)
-- Embedded install on a real store. Hosting is live on Railway (`/healthz` OK, DB up, 2026-12-05). Install path decided 2026-12-10: app **Obzarve SEO & AI Visibility** in the Obzarve Partner organization, custom distribution to WeFlowers, IP allowlist on Railway static IPs (`docs/SETUP_WEFLOWERS.md`).
+- Embedded install on a real store. Hosting is live on Railway (`/healthz` OK, DB up, 2026-12-05). Install path decided 2026-12-10: app **Obzil** in the Obzarve Partner organization, custom distribution to WeFlowers, IP allowlist on Railway static IPs (`docs/SETUP_WEFLOWERS.md`).
 - ~~Live audit of WeFlowers~~ — done 2026-12-05 (see `docs/audits/weflowers-2026-12-05.md`); led to seven crawler fixes.
 
 ## Pending (next milestones)
