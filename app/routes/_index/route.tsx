@@ -25,7 +25,7 @@ export default function App() {
   return (
     <div className={styles.index}>
       <div className={styles.content}>
-        <h1 className={styles.heading}>SEO & GEO for Shopify</h1>
+        <h1 className={styles.heading}>Obzarve SEO & AI Visibility</h1>
         <p className={styles.text}>
           Evidence-based technical SEO audits and AI-search (GEO) readiness for your storefront.
         </p>

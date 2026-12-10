@@ -100,7 +100,7 @@ function Shell({ embedded }: { embedded: boolean }) {
       {!embedded ? (
         <aside className="sidebar" aria-label="Main navigation">
           <div className="brand">
-            <span className="brand__mark" aria-hidden="true">SG</span> SEO &amp; GEO
+            <span className="brand__mark" aria-hidden="true">OB</span> Obzarve SEO &amp; AI Visibility
           </div>
           <nav>
             {NAV.map((g) => (

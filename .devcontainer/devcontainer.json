@@ -1,5 +1,5 @@
 {
-  "name": "SEO & GEO for Shopify",
+  "name": "Obzarve SEO & AI Visibility",
   "dockerComposeFile": "docker-compose.yml",
   "service": "app",
   "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
