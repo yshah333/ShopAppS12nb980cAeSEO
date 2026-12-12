@@ -61,7 +61,7 @@
     "@playwright/test": "^1.65.2",
     "@shopify/api-codegen-preset": "^2.0.0",
     "@shopify/app-bridge-types": "^0.7.5",
-    "@shopify/polaris-types": "1.0.1",
+    "@shopify/polaris-types": "2.0.0",
     "@types/eslint": "^9.6.1",
     "@types/node": "^25.5.2",
     "@types/pg": "^8.23.1",
