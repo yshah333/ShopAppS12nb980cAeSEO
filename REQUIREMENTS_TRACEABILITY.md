@@ -171,3 +171,9 @@ V01–V09: **Not started.** Will use authorized APIs / licensed providers only a
 | N07 Accessibility | P0 | Partial | Labels, keyboard focus, aria progress/status, non-colour severity, reduced motion. Automated a11y audit pending |
 | N08 Testing & deployment | P0 | Partial | Unit, integration, e2e, CI, Docker. Dev-store integration tests pending |
 | N09 Release gates | P0 | Partial | Crawler fixtures and metric math pass. Others belong to later modules |
+
+## 16 Added requirements (merchant requests after the spec)
+
+| ID | P | Status | Plan | Gaps |
+|---|---|---|---|---|
+| X01 AI assistant access (MCP), read-only — added 2026-12-16 | P1 | Not started | Milestone 1.5, after the WeFlowers install is verified: remote MCP endpoint on the web service; merchant signs in with Shopify and consents per store; tools: store scores, issue list/filters, page report, GEO readiness, start audit (public storefront crawl only); token list with revoke; rate limits; every call scoped to the authenticated `shopId` | Write tools only after M3 change sets (draft → approve → backup → write → verify → rollback); never on WeFlowers while audit-only. Paid-plan gating decided in M6 |

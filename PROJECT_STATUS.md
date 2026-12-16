@@ -23,6 +23,7 @@ See *Partial* rows in `REQUIREMENTS_TRACEABILITY.md` (e.g. catalog seeding, incr
 - ~~Live audit of WeFlowers~~ — done 2026-12-05 (see `docs/audits/weflowers-2026-12-05.md`); led to seven crawler fixes.
 
 ## Pending (next milestones)
+- **M1.5 AI assistant access (read-only):** MCP endpoint so Claude, ChatGPT and coding tools can read a store's scores, issues, page reports and GEO readiness and start an audit; Shopify sign-in + per-store consent, revocable tokens, rate limits. No write tools until M3 change sets (`REQUIREMENTS_TRACEABILITY.md` X01).
 - **M2 Core SEO completion:** catalog sync (bulk ops + webhooks), scheduled/incremental crawls, theme app extension skeleton, schema generation preview, conflict manager, x-default + loops, near-duplicates, retention jobs, cross-tenant tests.
 - **M3 Editing & integrations:** change sets (draft → approve → backup → write → verify → rollback), metadata/bulk editor, redirects, images, GSC/GA4/PSI connections, preview-and-approval mode.
 - **M4 GEO/AEO content:** AI provider abstraction, governed metadata/FAQ generation with fact references.
@@ -35,4 +36,5 @@ None open. See `KNOWN_LIMITATIONS.md` for limitations.
 ## Next implementation tasks
 1. Create the app in the Obzarve Partner org, add the IP allowlist (Railway Pro static IPs), install on WeFlowers via custom distribution link; verify auth and capability probe.
 2. Review the WeFlowers findings with the merchant; decide on tag-page indexing and the store-score aggregation question.
-3. Start M2 with catalog sync (bulk operation + product/collection webhooks).
+3. Build M1.5 read-only AI assistant access (MCP).
+4. Start M2 with catalog sync (bulk operation + product/collection webhooks).
